@@ -1,0 +1,25 @@
+# PlatformIO build artifacts
+.pio
+.pioenvs
+.piolibdeps
+
+# IDE / editor
+.vscode
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+.idea
+
+# Build outputs
+*.bin
+*.elf
+*.hex
+*.map
+
+# CMake / ESP-IDF (unused with PlatformIO but kept out of VCS)
+build/
+cmake-build-*/
+
+# Local secrets / dev-only files
+secrets.*
+*.local
