@@ -12,9 +12,14 @@
 #include "screens/wifi_setup_screen.h"
 
 enum Screen : uint8_t { kCard = 0, kClock = 1, kWifi = 2 };
-static const uint8_t kScreenCount = 3;
-static Screen s_current = kCard;
-static bool s_dirty = true;
+static Screen s_current    = kCard;
+static Screen s_prevScreen = kCard;   // screen to return to from WiFi setup
+static bool   s_dirty = true;
+
+// Long-press tracking for entering/leaving the WiFi setup screen.
+static const unsigned long kLongPressMs = 1500;
+static unsigned long s_touchStartMs     = 0;
+static bool          s_longPressFired   = false;
 
 // Fallback: seed RTC from compile time so the clock is roughly correct even
 // before NTP has ever synced. __DATE__ = "Mmm dd yyyy", __TIME__ = "HH:MM:SS".
@@ -132,24 +137,42 @@ void loop() {
   M5.update();
 
   // Touch handling:
-  //  - On the wifi screen, taps go to the keyboard; flicks still navigate.
-  //  - On other screens, flicks navigate and taps are ignored.
+  //  - 1.5s long-press toggles into / out of the WiFi setup screen.
+  //  - Flick (swipe) toggles between card and clock when on those screens.
+  //  - Taps on the WiFi screen go to the on-screen keyboard.
   if (M5.Touch.getCount() > 0) {
     const auto& t = M5.Touch.getDetail();
-    if (t.wasFlicked()) {
+
+    if (t.wasPressed()) {
+      s_touchStartMs   = millis();
+      s_longPressFired = false;
+    }
+
+    // Long-press: fire once after the threshold while still touching.
+    if (!s_longPressFired && t.isPressed() &&
+        millis() - s_touchStartMs >= kLongPressMs) {
+      s_longPressFired = true;
+      if (s_current == kWifi) {
+        s_current = s_prevScreen;
+      } else {
+        s_prevScreen = s_current;
+        s_current    = kWifi;
+      }
+      s_dirty = true;
+    }
+
+    // Swipe only on the non-WiFi screens (card <-> clock toggle).
+    if (t.wasFlicked() && s_current != kWifi) {
       const int dx = t.distanceX();
       const int dy = t.distanceY();
       if (abs(dx) > abs(dy) && abs(dx) > 60) {
-        // Left flick -> next, right flick -> previous (wrap around).
-        Screen next = (dx < 0)
-            ? (Screen)((s_current + 1) % kScreenCount)
-            : (Screen)((s_current + kScreenCount - 1) % kScreenCount);
-        if (next != s_current) {
-          s_current = next;
-          s_dirty = true;
-        }
+        s_current = (s_current == kCard) ? kClock : kCard;
+        s_dirty   = true;
       }
-    } else if (s_current == kWifi && t.wasClicked()) {
+    }
+
+    // Tap on the WiFi screen -> keyboard hit-test.
+    if (t.wasClicked() && s_current == kWifi && !s_longPressFired) {
       wifi_setup_screen::handleTap(t.x, t.y);
     }
   }
@@ -160,7 +183,7 @@ void loop() {
     int8_t m = M5.Rtc.getDateTime().time.minutes;
     if (m != lastMinute) {
       lastMinute = m;
-      s_dirty = true;
+      s_dirty    = true;
     }
   }
 

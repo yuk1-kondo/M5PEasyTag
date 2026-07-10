@@ -6,11 +6,15 @@ Based on [nananauno/M5PEasyTag](https://github.com/nananauno/M5PEasyTag) — man
 
 ## Features
 
-Three screens, switched by horizontal swipe:
+Two main screens plus a WiFi setup overlay, navigated by touch:
 
 1. **Name card** — displays `/card.png` from the MicroSD card (falls back to LittleFS, then a built-in default).
 2. **Clock** — large `HH:MM` from the on-board RTC (RX8130CE), with date, weekday, and a battery bar. Auto-syncs from NTP once WiFi is configured.
-3. **WiFi setup** — on-device QWERTY keyboard to enter SSID/password. No phone or captive portal needed. Stores credentials in flash and triggers NTP time sync on success.
+3. **WiFi setup** (long-press to enter) — on-device QWERTY keyboard to enter SSID/password. No phone or captive portal needed. Stores credentials in flash and triggers NTP time sync on success.
+
+**Navigation:**
+- Horizontal swipe: toggles between **Card** ↔ **Clock**.
+- 1.5-second long-press: enters the **WiFi setup** screen from any screen. Long-press again to return to the previous screen.
 
 E-ink optimised: high-contrast typography, grayscale hierarchy, `epd_quality` for full redraws and `epd_fast` partial refresh while typing.
 
